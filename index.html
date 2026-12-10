@@ -9,18 +9,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase (للمزامنة السحابية بين الأجهزة) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <script>
     tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Cairo', 'sans-serif'], cinzel: ['Cinzel', 'serif'] },
-          colors: {
-            ember: { 400:'#fb923c', 500:'#f97316', 600:'#ea580c', 700:'#c2410c' },
-            frost: { 800:'#0f172a', 900:'#070a12', 950:'#03050a' }
-          }
-        }
-      }
-    }
+      theme: { extend: {
+        fontFamily: { sans: ['Cairo','sans-serif'], cinzel: ['Cinzel','serif'] },
+        colors: {
+          ember: { 400:'#fb923c',500:'#f97316',600:'#ea580c',700:'#c2410c' },
+          frost: { 800:'#0f172a',900:'#070a12',950:'#03050a' }
+        } } } }
   </script>
   <style>
     body { background:#03050a; color:#e2e8f0; font-family:'Cairo',sans-serif; overflow-x:hidden; }
@@ -30,10 +29,8 @@
     .glass-button:hover { background:rgba(249,115,22,.8); border-color:#f97316; box-shadow:0 0 25px rgba(249,115,22,.5); transform:translateY(-2px); }
     .num-digit { font-variant-numeric:tabular-nums; }
     .avatar-img { object-fit:cover; }
-    ::-webkit-scrollbar { width:8px; }
-    ::-webkit-scrollbar-track { background:#03050a; }
-    ::-webkit-scrollbar-thumb { background:#1e293b; border-radius:4px; }
-    ::-webkit-scrollbar-thumb:hover { background:#f97316; }
+    ::-webkit-scrollbar { width:8px; } ::-webkit-scrollbar-track { background:#03050a; }
+    ::-webkit-scrollbar-thumb { background:#1e293b; border-radius:4px; } ::-webkit-scrollbar-thumb:hover { background:#f97316; }
   </style>
 </head>
 <body class="min-h-screen relative flex flex-col selection:bg-ember-500 selection:text-white">
@@ -62,7 +59,7 @@
       <div class="glass-panel p-4 rounded-3xl relative overflow-hidden group">
         <div class="aspect-[2/3] w-full rounded-2xl overflow-hidden relative">
           <img src="hero-poster.jpg"
-               onerror="this.src='https://theposterdb.com/api/assets/45521/view'"
+               onerror="this.src='https://m.media-amazon.com/images/M/MVBMTkxMjYyOTIxNV5BMl5BanBnXkFtZTgwNTU3ODYyNzE@._V1_.jpg'"
                alt="The Revenant Poster" class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700">
           <div class="absolute inset-0 bg-gradient-to-t from-frost-950 via-transparent to-transparent opacity-90"></div>
           <div class="absolute bottom-6 left-0 right-0 px-6 text-center">
@@ -168,7 +165,10 @@
               <i class="fa-solid fa-users-line text-ember-400"></i>
               <span>جاهزية الأصدقاء الثلاثة</span>
             </h3>
-            <p class="text-xs text-gray-400 mt-1">اضغط على الاسم أو الصورة أو الزر لتعديل أي شيء — التعديلات تُحفظ تلقائياً</p>
+            <p class="text-xs text-gray-400 mt-1 flex items-center gap-2">
+              اضغط على الاسم أو الصورة أو الزر لتعديل أي شيء
+              <span id="syncBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">…</span>
+            </p>
           </div>
           <span class="text-xs font-semibold bg-gray-800 text-gray-300 px-3 py-1 rounded-full">3 مقاعد</span>
         </div>
@@ -229,7 +229,21 @@
   <input type="file" id="avatarInput" accept="image/*" class="hidden">
 
   <script>
-    /* 1. Embers */
+    /* ===== 0. Firebase config =====
+       👇 ضع هنا الحقل اللي قريته من Firebase (apiKey, databaseURL, ...)
+       لو خليته فاضياً، الموقع بيشتغل محلي فقط (زي النسخة القديمة).
+       لما تحط فيه قيم، كل الأجهزة ريتشارك نفس البيانات لحظياً. */
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      databaseURL: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    /* ===== 1. Embers particles ===== */
     const canvas = document.getElementById('embersCanvas');
     const ctx = canvas.getContext('2d');
     let W = canvas.width = innerWidth, H = canvas.height = innerHeight;
@@ -251,7 +265,7 @@
       requestAnimationFrame(anim);
     })();
 
-    /* 2. Countdown — محسوبة على توقيت طرابلس (GMT+2) فتشتغل صح حتى لو فتحوها من كندا */
+    /* ===== 2. Countdown — محسوبة على توقيت طرابلس، تشتغل صح من أي جهاز/منطقة زمنية ===== */
     function nextWatchMoment(){
       const now = new Date();
       const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone:'Africa/Tripoli', year:'numeric', month:'2-digit', day:'2-digit' });
@@ -262,17 +276,14 @@
       let base = tripoliDateUTC(now);
       let wd = new Date(base).getUTCDay();
       let add = (5 - wd + 7) % 7;
-      let exact = base + add * 86400000 - 7200000;
+      let exact = base + add * 86400000 - 7200000;   // طرابلس = UTC+2
       if (exact <= now.getTime()) { add = 7; exact = base + add * 86400000 - 7200000; }
       return new Date(exact);
     }
     const T = nextWatchMoment();
     function tick(){
       const diff = T - Date.now();
-      if (diff <= 0){
-        ['cdDays','cdHours','cdMinutes','cdSeconds'].forEach(id => document.getElementById(id).textContent = '00');
-        return;
-      }
+      if (diff <= 0){ ['cdDays','cdHours','cdMinutes','cdSeconds'].forEach(id => document.getElementById(id).textContent = '00'); return; }
       const s = Math.floor(diff / 1000);
       document.getElementById('cdDays').textContent    = String(Math.floor(s/86400)).padStart(2,'0');
       document.getElementById('cdHours').textContent   = String(Math.floor(s/3600)%24).padStart(2,'0');
@@ -281,7 +292,7 @@
     }
     setInterval(tick, 1000); tick();
 
-    /* 3. Editable friends */
+    /* ===== 3. Shared storage (Firebase if configured, else local) ===== */
     const STATUSES = [
       { text: 'جاهز وفي الانتظار',  cls: 'bg-emerald-950/80 text-emerald-400 border-emerald-800', icon: 'fa-circle-check' },
       { text: 'يعدّ القهوة والشاي', cls: 'bg-amber-950/80 text-amber-400 border-amber-800',     icon: 'fa-mug-hot' },
@@ -299,16 +310,67 @@
       sky:    'border-sky-400/40 bg-sky-500/20 text-sky-400',
       purple: 'border-purple-400/40 bg-purple-500/20 text-purple-400',
     };
-    let friends;
-    try { friends = JSON.parse(localStorage.getItem('revenant_friends')) || DEFAULTS; }
-    catch(e) { friends = DEFAULTS; }
-    function save(){ localStorage.setItem('revenant_friends', JSON.stringify(friends)); }
+
+    let friends = DEFAULTS.slice();
+    let db = null, useCloud = false, applyingRemote = false;
+
+    const cfgOk = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL;
+    function setBadge(msg, ok){
+      const b = document.getElementById('syncBadge');
+      b.textContent = msg;
+      b.className = 'text-[10px] px-2 py-0.5 rounded-full border ' +
+        (ok ? 'bg-emerald-950/80 text-emerald-400 border-emerald-800'
+            : 'bg-gray-800 text-gray-400 border-gray-700');
+    }
+
+    if (cfgOk){
+      try {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        db = firebase.database();
+        useCloud = true;
+        setBadge('مزامنة سحابية مفعّلة', true);
+        // اقرأ + استقبل أي تحديث لحظي من أي جهاز
+        db.ref('friends').on('value', snap => {
+          const data = snap.val();
+          if (Array.isArray(data) && data.length === 3){
+            applyingRemote = true;
+            friends = data;
+            renderFriends();
+            applyingRemote = false;
+          } else {
+            renderFriends(); // أول مرة: ما في بيانات، حط الافتراضي ثم احفظها
+            saveFriends();
+          }
+        });
+      } catch(e){
+        useCloud = false;
+        setBadge('خطأ في إعداد السحابة — وضع محلي', false);
+        loadLocal();
+      }
+    } else {
+      setBadge('حفظ محلي (فكّر في تفعيل Firebase)', false);
+      loadLocal();
+    }
+
+    function loadLocal(){
+      try { friends = JSON.parse(localStorage.getItem('revenant_friends')) || DEFAULTS.slice(); }
+      catch(e){ friends = DEFAULTS.slice(); }
+      renderFriends();
+    }
+
+    function saveFriends(){
+      if (applyingRemote) return;
+      if (useCloud && db){ db.ref('friends').set(friends); }
+      else { localStorage.setItem('revenant_friends', JSON.stringify(friends)); }
+    }
+
     function initialOf(name){ return (name || '?').trim().split(/\s+/)[0].charAt(0) || '?'; }
+
     function renderFriends(){
       const grid = document.getElementById('friendsGrid');
       grid.innerHTML = '';
       friends.forEach((f, i) => {
-        const st = STATUSES[f.status];
+        const st = STATUSES[f.status] || STATUSES[0];
         const card = document.createElement('div');
         card.className = 'bg-frost-900/90 p-4 rounded-2xl border border-gray-800 flex flex-col items-center gap-3 relative';
         card.innerHTML = `
@@ -322,7 +384,7 @@
             <span class="absolute -bottom-1 -left-1 bg-frost-800 border border-gray-600 rounded-full w-5 h-5 text-[10px] flex items-center justify-center cursor-pointer hover:bg-ember-600"
                   onclick="pickAvatar(${i})" title="تغيير الصورة"><i class="fa-solid fa-camera"></i></span>
           </div>
-          <input data-i="${i}" value="${f.name.replace(/"/g,'&quot;')}" placeholder="الاسم..."
+          <input data-i="${i}" value="${(f.name||'').replace(/"/g,'&quot;')}" placeholder="الاسم..."
                  class="bg-transparent border-b border-dashed border-transparent hover:border-ember-500/60 focus:border-ember-500/60 transition outline-none text-center text-sm font-bold text-white w-full pb-0.5"
                  onchange="renameFriend(this)">
           <input data-i="${i}" value="${(f.sub||'').replace(/"/g,'&quot;')}" placeholder="ملاحظة (مكان، علاقة...)"
@@ -339,22 +401,26 @@
            <i class="fa-solid ${s.icon.split(' ')[0]}"></i> ${s.text}</span>`
       ).join('');
     }
-    function renameFriend(inp){ const i = +inp.dataset.i; friends[i].name = inp.value.trim() || '؟'; save(); renderFriends(); }
-    function renameSub(inp){ const i = +inp.dataset.i; friends[i].sub = inp.value.trim(); save(); renderFriends(); }
-    function cycleStatus(i){ friends[i].status = (friends[i].status + 1) % STATUSES.length; save(); renderFriends(); }
+
+    function renameFriend(inp){ const i = +inp.dataset.i; friends[i].name = inp.value.trim() || '؟'; saveFriends(); }
+    function renameSub(inp){ const i = +inp.dataset.i; friends[i].sub = inp.value.trim(); saveFriends(); }
+    function cycleStatus(i){ friends[i].status = (friends[i].status + 1) % STATUSES.length; saveFriends(); }
+
     let pendingAvatarIndex = null;
-    function pickAvatar(i){ pendingAvatarIndex = i; document.getElementById('avatarInput').click(); }
+    function pickAvatar(i){
+      if (useCloud && !db){ alert('السحابة ما نشطت، الصورة رح تحفظ محلياً فقط.'); }
+      pendingAvatarIndex = i; document.getElementById('avatarInput').click();
+    }
     document.getElementById('avatarInput').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file || pendingAvatarIndex === null) return;
       const r = new FileReader();
-      r.onload = ev => { friends[pendingAvatarIndex].avatar = ev.target.result; save(); renderFriends(); };
+      r.onload = ev => { friends[pendingAvatarIndex].avatar = ev.target.result; saveFriends(); };
       r.readAsDataURL(file);
       e.target.value = '';
     });
-    renderFriends();
 
-    /* 4. Ambient audio */
+    /* ===== 4. Ambient audio ===== */
     let audioCtx = null, noiseNode = null, fireTimer = null, isPlaying = false;
     function toggleAudio(){
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -377,19 +443,17 @@
           gg.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.15);
           o.connect(gg); gg.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.15);
         }, 300 + Math.random()*400);
-        ic.className = 'fa-solid fa-volume-high text-emerald-400';
-        tx.textContent = 'إيقاف الأصوات';
+        ic.className = 'fa-solid fa-volume-high text-emerald-400'; tx.textContent = 'إيقاف الأصوات';
         btn.classList.add('border-emerald-500');
       } else {
         if (noiseNode){ try{ noiseNode.stop(); }catch(e){} noiseNode = null; }
         clearInterval(fireTimer);
-        ic.className = 'fa-solid fa-volume-xmark text-ember-400';
-        tx.textContent = 'صوت الأجواء (عاصفة ونار)';
+        ic.className = 'fa-solid fa-volume-xmark text-ember-400'; tx.textContent = 'صوت الأجواء (عاصفة ونار)';
         btn.classList.remove('border-emerald-500');
       }
     }
 
-    /* 5. Trailer & share */
+    /* ===== 5. Trailer & share ===== */
     function openTrailerModal(){
       document.getElementById('trailerFrame').src = "https://www.youtube-nocookie.com/embed/LoebZZ8K5N0?autoplay=1";
       document.getElementById('trailerModal').classList.remove('hidden');
