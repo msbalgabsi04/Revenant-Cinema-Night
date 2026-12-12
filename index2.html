@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avengers: Doomsday — العد التنازلي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cairo:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#f2b705; --green:#0fbf6a; --ink:#0a0c10;
+    --card:rgba(255,255,255,.06); --line:rgba(242,183,5,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Cairo',sans-serif; background:var(--ink); color:#fff;
+    overflow-x:hidden; min-height:100vh; position:relative;
+  }
+  /* cinematic background layers */
+  .bg-gradient{
+    position:fixed;inset:0;z-index:-3;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, rgba(15,191,106,.25), transparent 60%),
+      radial-gradient(900px 600px at 15% 100%, rgba(242,183,5,.18), transparent 60%),
+      #05060a;
+    animation:breathe 12s ease-in-out infinite;
+  }
+  @keyframes breathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}
+  canvas#stars{position:fixed;inset:0;z-index:-2}
+  .vignette{position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:radial-gradient(circle at 50% 40%, transparent 55%, rgba(0,0,0,.75))}
+  .grain{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grain 1s steps(3) infinite}
+  @keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-4%,3%)}66%{transform:translate(3%,-4%)}100%{transform:translate(0,0)}}
+
+  .wrap{max-width:1100px;margin:0 auto;padding:48px 20px 120px;position:relative;z-index:1}
+
+  /* hero */
+  .hero{text-align:center;padding-top:30px}
+  .badge{display:inline-block;font-size:13px;letter-spacing:.3em;color:var(--gold);
+    border:1px solid var(--line);padding:7px 18px;border-radius:30px;margin-bottom:22px;
+    animation:fadeUp .9s ease both}
+  .title{
+    font-family:'Cinzel',serif;font-weight:900;line-height:.95;
+    background:linear-gradient(180deg,#fff 20%,#f2b705 60%,#b8860a 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    font-size:clamp(44px,10vw,120px);text-shadow:0 8px 40px rgba(0,0,0,.6);
+    animation:titleIn 1.4s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .subtitle{font-family:'Cinzel',serif;letter-spacing:.55em;color:var(--green);
+    font-size:clamp(14px,3vw,26px);margin-top:14px;
+    animation:fadeUp 1s .3s ease both}
+  .tagline{color:#cfd2d8;margin:26px auto;max-width:560px;font-size:17px;line-height:1.9;
+    animation:fadeUp 1s .5s ease both}
+
+  /* countdown */
+  .countdown{display:flex;justify-content:center;gap:clamp(8px,2vw,22px);
+    flex-wrap:wrap;margin:44px 0}
+  .cell{
+    position:relative;width:clamp(84px,20vw,150px);aspect-ratio:1/1.15;
+    background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    backdrop-filter:blur(6px);animation:cellIn .8s ease both;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 20px 40px rgba(0,0,0,.4);
+  }
+  .cell::before{content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(0,0,0,.4),transparent 50%);pointer-events:none}
+  .num{font-family:'Cinzel',serif;font-weight:700;font-size:clamp(40px,9vw,84px);
+    color:#fff;transition:transform .3s; z-index:1}
+  .num.tick{animation:flip .5s ease}
+  @keyframes flip{0%{transform:rotateX(90deg);opacity:0}100%{transform:rotateX(0);opacity:1}}
+  .label{color:var(--gold);letter-spacing:.25em;font-size:clamp(10px,2vw,14px);margin-top:6px;z-index:1}
+
+  .release{text-align:center;color:#9aa0a8;margin-bottom:60px;font-size:15px}
+  .release b{color:var(--green);font-family:'Cinzel'}
+
+  /* section reveal */
+  .reveal{opacity:0;transform:translateY(40px);transition:all .8s ease}
+  .reveal.show{opacity:1;transform:none}
+
+  .sec-head{text-align:center;margin:20px 0 30px}
+  .sec-head h2{font-family:'Cinzel';font-size:clamp(26px,5vw,42px);
+    background:linear-gradient(90deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sec-head p{color:#a6abb4;margin-top:8px}
+
+  /* ticket form */
+  .ticket-form{max-width:640px;margin:0 auto;background:var(--card);
+    border:1px solid var(--line);border-radius:20px;padding:30px;backdrop-filter:blur(10px)}
+  .ticket-form .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:14px;color:var(--gold);margin-bottom:7px}
+  .field input,.field select,.field textarea{
+    width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);
+    border-radius:10px;color:#fff;padding:12px 14px;font-family:inherit;font-size:15px;
+    transition:.25s;outline:none}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);
+    box-shadow:0 0 0 3px rgba(242,183,5,.2)}
+  .field textarea{resize:vertical;min-height:80px}
+  .excite{display:flex;gap:10px;flex-wrap:wrap}
+  .excite button{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);
+    color:#fff;padding:9px 16px;border-radius:30px;cursor:pointer;font-family:inherit;transition:.2s}
+  .excite button.on{background:var(--green);border-color:var(--green);color:#04220f;font-weight:800}
+  .go{width:100%;margin-top:8px;background:linear-gradient(90deg,var(--gold),#ffdd55);
+    color:#201500;font-weight:800;border:none;padding:16px;border-radius:12px;cursor:pointer;
+    font-size:17px;font-family:'Cinzel';letter-spacing:.05em;transition:.25s;position:relative;overflow:hidden}
+  .go:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(242,183,5,.4)}
+  .go:active{transform:translateY(-1px)}
+
+  /* shared tickets feed */
+  .feed{margin-top:44px}
+  .feed-meta{text-align:center;color:#a6abb4;margin-bottom:22px}
+  .feed-meta b{color:var(--gold);font-size:20px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+  .card{
+    position:relative;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
+    border:1px solid var(--line);border-radius:16px;padding:22px 18px 26px;overflow:hidden;
+    animation:cardIn .6s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .card::after{content:"";position:absolute;left:0;right:0;height:2px;top:0;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:scan 3s linear infinite}
+  @keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+  @keyframes cardIn{0%{opacity:0;transform:scale(.9) translateY(20px)}100%{opacity:1;transform:none}}
+  .card .name{font-family:'Cinzel';font-size:20px;color:#fff;margin-bottom:4px}
+  .card .seat{color:var(--green);font-size:13px;margin-bottom:12px}
+  .card .msg{color:#c4c9d1;font-size:14px;line-height:1.7;min-height:20px}
+  .card .exc{margin-top:14px;font-size:15px}
+  .empty{text-align:center;color:#7c828b;padding:40px;grid-column:1/-1}
+
+  footer{text-align:center;color:#5f656e;margin-top:60px;font-size:13px;line-height:1.9}
+  .pulse-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);
+    margin-right:6px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(15,191,106,.6)}70%{box-shadow:0 0 0 10px rgba(15,191,106,0)}100%{box-shadow:0 0 0 0 rgba(15,191,106,0)}}
+
+  @keyframes fadeUp{0%{opacity:0;transform:translateY(30px)}100%{opacity:1;transform:none}}
+  @keyframes titleIn{0%{opacity:0;letter-spacing:.4em;transform:scale(1.1);filter:blur(8px)}100%{opacity:1;letter-spacing:normal;transform:none;filter:blur(0)}}
+  @keyframes cellIn{0%{opacity:0;transform:translateY(40px) scale(.8)}100%{opacity:1;transform:none}}
+
+  @media(max-width:520px){.ticket-form .row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <canvas id="stars"></canvas>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <main class="wrap">
+    <section class="hero">
+      <span class="badge">MARVEL STUDIOS</span>
+      <h1 class="title">AVENGERS</h1>
+      <div class="subtitle">D O O M S D A Y</div>
+      <p class="tagline">في نهاية كل عصر، تبدأ بداية أخرى. الأبطال يجمعون صفوفهم للمرة الأخيرة — والعد التنازلي بدأ.</p>
+
+      <div class="countdown" id="cd">
+        <div class="cell"><div class="num" id="d">00</div><div class="label">أيام</div></div>
+        <div class="cell"><div class="num" id="h">00</div><div class="label">ساعة</div></div>
+        <div class="cell"><div class="num" id="m">00</div><div class="label">دقيقة</div></div>
+        <div class="cell"><div class="num" id="s">00</div><div class="label">ثانية</div></div>
+      </div>
+      <div class="release">الصدور في الصالات العالمية <b>18 ديسمبر</b></div>
+    </section>
+
+    <section class="reveal" style="margin-top:80px">
+      <div class="sec-head">
+        <h2>احجز مقعدك في التاريخ</h2>
+        <p>أدخل اسمك ومقعدك وحماسك — وستظهر تذكرتك أمام <span style="color:var(--gold)">كل الزوار</span> لحظيًا</p>
+      </div>
+
+      <form class="ticket-form" id="form">
+        <div class="row">
+          <div class="field"><label>الاسم</label><input id="name" required placeholder="اسمك" maxlength="28"></div>
+          <div class="field"><label>عدد المقاعد</label>
+            <select id="seats"><option>مقعد واحد</option><option>2 مقعد</option><option>3 مقاعد</option><option>4 مقاعد</option><option>مقاعد العصابة</option></select>
+          </div>
+        </div>
+        <div class="field"><label>مستوى حماسك للحضور</label>
+          <div class="excite" id="excite">
+            <button type="button" data-v="1">حماس بارد</button>
+            <button type="button" data-v="2">حماس جيد</button>
+            <button type="button" data-v="3">حماس عاليا</button>
+            <button type="button" data-v="4">مستعد كليًا</button>
+          </div>
+        </div>
+        <div class="field"><label>رسالة تشويقية (اختياري)</label>
+          <textarea id="msg" placeholder="اكتب سطر حماس قبل العرض..." maxlength="140"></textarea>
+        </div>
+        <button class="go" type="submit">CONFIRM MY SEAT</button>
+      </form>
+
+      <div class="feed reveal">
+        <div class="feed-meta"><span class="pulse-dot"></span> التذاكر المشتركة: <b id="count">0</b> — <span id="live">لا اتصال مشترك</span></div>
+        <div class="cards" id="cards"></div>
+      </div>
+    </section>
+
+    <footer>
+      تصميم ترفيهي غير رسمي للحماس بموعد عرض <b>18 ديسمبر</b>.<br>
+      لا يربط بحجز تذاكر حقيقي. استمتع بالعد التنازلي.
+    </footer>
+  </main>
+
+<!-- ============================================================
+  CONFIG — للمشاركة الجماعية (كل زائر يرى تذاكر الجميع):
+  أنشئ مشروعًا مجانيًا على https://console.firebase.google.com
+  فعّل Realtime Database (وضع test مؤقتًا)، وانسخ بياناته هنا.
+  حتى قبل التعبئة يعمل الموقع محليًا (localStorage) بشكل عادي.
+============================================================ -->
+<script>
+const CONFIG = {
+  apiKey: "",          // ضع هنا مفتاح مشروعك
+  authDomain: "",
+  databaseURL: "",    // مثل https://your-app-default-rtdb.firebaseio.com
+  projectId: ""
+};
+const HAS_FIREBASE = !!(CONFIG.apiKey && CONFIG.databaseURL);
+</script>
+
+<!-- Firebase modular (يُحمّل فقط عند وجود CONFIG) -->
+<script type="module">
+  const HAS_FIREBASE = !!(CONFIG.apiKey && CONFIG.databaseURL);
+  let db=null, ticketsRef=null;
+  const EXC = ["", "🧊 حماس بارد", "🙂 حماس جيد", "🔥 حماس عاليا", "⚡ مستعد كليًا"];
+  const $ = id => document.getElementById(id);
+
+  /* ---------- COUNTDOWN ---------- */
+  const target = new Date("2026-12-18T00:00:00").getTime(); // توقيت العرض
+  const cells = {d:$("d"),h:$("h"),m:$("m"),s:$("s")};
+  const pad = n => String(n).padStart(2,"0");
+  function setNum(el, val){
+    if(el.textContent !== val){
+      el.textContent = val; el.classList.remove("tick");
+      void el.offsetWidth; el.classList.add("tick");
+    }
+  }
+  function tick(){
+    let diff = target - Date.now();
+    const done = diff <= 0;
+    if(done){ $("cd").innerHTML = '<div style="font-family:Cinzel;font-size:clamp(30px,8vw,64px);color:var(--gold)">THE AVENGERS HAVE ARRIVED</div>'; clearInterval(iv); return; }
+    diff = Math.floor(diff/1000);
+    setNum(cells.d, pad(Math.floor(diff/86400)));
+    setNum(cells.h, pad(Math.floor(diff/3600)%24));
+    setNum(cells.m, pad(Math.floor(diff/60)%60));
+    setNum(cells.s, pad(diff%60));
+  }
+  tick(); const iv=setInterval(tick,1000);
+
+  /* ---------- STARFIELD ---------- */
+  const cv=$("stars"), ctx=cv.getContext("2d");
+  let stars=[], W,H;
+  function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;
+    stars=Array.from({length:Math.min(160,W/8)},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random(),r:Math.random()*1.6+.4,tw:Math.random()*6}));}
+  resize(); addEventListener("resize",resize);
+  function loop(t){
+    ctx.clearRect(0,0,W,H);
+    for(const s of stars){
+      s.y+=s.z*.35; if(s.y>H)s.y=0;
+      const a=.4+.6*Math.abs(Math.sin(t/700+s.tw));
+      ctx.globalAlpha=a; ctx.fillStyle= s.z>.85 ? "#f2b705" : "#dfe6ff";
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,7); ctx.fill();
+    }
+    ctx.globalAlpha=1; requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ---------- SCROLL REVEAL ---------- */
+  const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add("show")),{threshold:.15});
+  document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+
+  /* ---------- EXCITE PICKER ---------- */
+  let exciteVal=3;
+  $("excite").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    $("excite").querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on"); exciteVal=+b.dataset.v;
+  });
+  $("excite").querySelector('[data-v="3"]').classList.add("on");
+
+  /* ---------- SHARED TICKETS ---------- */
+  const cards=$("cards"), countEl=$("count"), liveEl=$("live");
+  function render(list){
+    cards.innerHTML="";
+    countEl.textContent=list.length;
+    if(!list.length){ cards.innerHTML='<div class="empty">لا توجد تذاكر بعد — كن أول من يحجز مقعده!</div>'; return; }
+    list.forEach(t=>{
+      const d=document.createElement("div"); d.className="card";
+      d.innerHTML=`<div class="name"></div><div class="seat"></div><div class="msg"></div><div class="exc"></div>`;
+      d.querySelector(".name").textContent=t.name||"مجهول";
+      d.querySelector(".seat").textContent="🎟 "+(t.seats||"مقعد واحد");
+      d.querySelector(".msg").textContent=t.msg||"";
+      d.querySelector(".exc").textContent=EXC[t.excite]||"";
+      cards.appendChild(d);
+    });
+  }
+  const KEY="doomsday_tickets";
+  const localList = JSON.parse(localStorage.getItem(KEY)||"[]");
+
+  function storeLocal(t){ localList.unshift(t); localStorage.setItem(KEY,JSON.stringify(localList.slice(0,120))); render(localList); }
+
+  $("form").onsubmit = async e=>{
+    e.preventDefault();
+    const t={ id:Date.now()+Math.random().toString(36).slice(2),
+      name:$("name").value.trim(), seats:$("seats").value, excite:exciteVal, msg:$("msg").value.trim(), ts:Date.now() };
+    if(HAS_FIREBASE){
+      try{ await ticketsRef.push(t).catch? ticketsRef: null; }catch{}
+      ticketsRef.push(t);
+    } else { storeLocal(t); }
+    $("name").value=""; $("msg").value="";
+    e.target.reset(); $("excite").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.v==3));
+  };
+
+  if(HAS_FIREBASE){
+    liveEl.textContent="اتصال مشترك مباشر";
+    const {initializeApp}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    const {getDatabase,onValue,ref,limitToLast}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+    const app=initializeApp(CONFIG); db=getDatabase(app);
+    ticketsRef=limitToLast(ref(db,"tickets"),120);
+    onValue(ticketsRef, snap=>{ render(Object.values(snap.val()||{}).sort((a,b)=>a.ts-b.ts)); });
+  } else {
+    liveEl.textContent="وضع محلي (أضف Firebase للمشاركة للجميع)";
+    render(localList);
+  }
+</script>
+</body>
+</html>
